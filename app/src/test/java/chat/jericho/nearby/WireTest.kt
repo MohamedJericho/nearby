@@ -31,6 +31,13 @@ class WireTest {
         assertEquals("السلام عليكم", MessageCodec.body(payload))
     }
 
+    @Test
+    fun callSignalsSurviveTheWire() {
+        val payload = MessageCodec.call("offer|1|v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n")
+        assertEquals(MessageCodec.KIND_CALL, MessageCodec.kind(payload))
+        assertEquals("offer|1|v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n", MessageCodec.body(payload))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun oversizedFramesAreRefused() {
         Wire.frame(Wire.DATA, ByteArray(Wire.MAX_FRAME + 1))

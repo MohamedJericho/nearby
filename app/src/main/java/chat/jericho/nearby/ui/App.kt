@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import chat.jericho.nearby.call.CallState
 import chat.jericho.nearby.net.DiscoveredDevice
 import chat.jericho.nearby.net.LinkEngine
 import chat.jericho.nearby.net.LinkState
@@ -48,6 +49,12 @@ fun NearbyApp(
 ) {
     val state by engine.state.collectAsState()
     val messages by engine.messages.collectAsState()
+    val callState by engine.calls.state.collectAsState()
+    if (callState is CallState.Ringing || callState is CallState.Dialling || callState is CallState.Active) {
+        val peerName = (state as? LinkState.Connected)?.peer?.name ?: "الجهاز التاني"
+        CallScreen(manager = engine.calls, state = callState, peerName = peerName)
+        return
+    }
     when (val current = state) {
         is LinkState.Connected -> ChatScreen(
             engine = engine,

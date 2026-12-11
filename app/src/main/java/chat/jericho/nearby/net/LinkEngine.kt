@@ -1,6 +1,7 @@
 package chat.jericho.nearby.net
 
 import android.content.Context
+import chat.jericho.nearby.call.CallManager
 import chat.jericho.nearby.data.Store
 import chat.jericho.nearby.model.Message
 import chat.jericho.nearby.model.Peer
@@ -31,6 +32,9 @@ sealed interface LinkState {
 class LinkEngine(context: Context, private val store: Store) {
 
     val p2p = P2p(context)
+
+    /** Audio and video calls ride the same socket as the messages. */
+    val calls: CallManager = CallManager(context) { payload -> session?.sendCallSignal(payload) }
     private val identity = Identity.load(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -230,6 +234,10 @@ class LinkEngine(context: Context, private val store: Store) {
                 }
             }
 
+            override fun onCallSignal(payload: String) {
+                calls.onSignal(payload)
+            }
+
             override fun onDelivered() {
                 val peer = connectedPeer ?: return
                 val last = store.messages(peer.id).lastOrNull { it.outgoing && it.state != Message.STATE_DELIVERED }
@@ -239,6 +247,11 @@ class LinkEngine(context: Context, private val store: Store) {
 
             override fun onClosed(reason: String) {
                 session = null
+                if (calls.state.value is chat.jericho.nearby.call.CallState.Active ||
+                    calls.state.value is chat.jericho.nearby.call.CallState.Dialling
+                ) {
+                    calls.hangup()
+                }
                 if (_state.value is LinkState.Connected) {
                     _state.value = LinkState.Failed(reason)
                 }

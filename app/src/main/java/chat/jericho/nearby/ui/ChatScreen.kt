@@ -54,6 +54,8 @@ fun ChatScreen(engine: LinkEngine, peerName: String, messages: List<Message>) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            TextButton(onClick = { engine.calls.startCall(false) }) { Text("مكالمة") }
+            TextButton(onClick = { engine.calls.startCall(true) }) { Text("فيديو") }
             TextButton(onClick = { engine.disconnect() }) { Text("اقفل") }
         }
 

@@ -26,6 +26,7 @@ class LinkSession(
         fun onText(text: String)
         fun onTyping()
         fun onDelivered()
+        fun onCallSignal(payload: String)
         fun onClosed(reason: String)
     }
 
@@ -71,6 +72,7 @@ class LinkSession(
                             MessageCodec.KIND_TEXT -> listener.onText(MessageCodec.body(payload))
                             MessageCodec.KIND_TYPING -> listener.onTyping()
                             MessageCodec.KIND_DELIVERED -> listener.onDelivered()
+                            MessageCodec.KIND_CALL -> listener.onCallSignal(MessageCodec.body(payload))
                         }
                     }
                     Wire.BYE -> break
@@ -89,6 +91,8 @@ class LinkSession(
     fun sendTyping(): Boolean = sendPayload(MessageCodec.typing())
 
     fun sendDelivered(): Boolean = sendPayload(MessageCodec.delivered())
+
+    fun sendCallSignal(payload: String): Boolean = sendPayload(MessageCodec.call(payload))
 
     fun close() {
         closed = true

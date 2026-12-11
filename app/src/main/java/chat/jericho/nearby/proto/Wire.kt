@@ -55,12 +55,15 @@ object MessageCodec {
     const val KIND_TEXT = 0
     const val KIND_TYPING = 1
     const val KIND_DELIVERED = 2
+    const val KIND_CALL = 3
 
     fun text(body: String): ByteArray = byteArrayOf(KIND_TEXT.toByte()) + body.toByteArray(Charsets.UTF_8)
 
     fun typing(): ByteArray = byteArrayOf(KIND_TYPING.toByte())
 
     fun delivered(): ByteArray = byteArrayOf(KIND_DELIVERED.toByte())
+
+    fun call(payload: String): ByteArray = byteArrayOf(KIND_CALL.toByte()) + payload.toByteArray(Charsets.UTF_8)
 
     fun kind(payload: ByteArray): Int = payload[0].toInt() and 0xFF
 

@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
             wanted += Manifest.permission.ACCESS_FINE_LOCATION
         }
         wanted += Manifest.permission.CAMERA
+        wanted += Manifest.permission.RECORD_AUDIO
         val missing = wanted.filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
