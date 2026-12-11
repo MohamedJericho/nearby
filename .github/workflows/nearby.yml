@@ -44,10 +44,10 @@ jobs:
           ls -l app/signing/nearby.keystore
 
       - name: Unit tests
-                run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build APK
-                env:
+        env:
           NEARBY_STORE_FILE: ${{ steps.keystore.outputs.signed == 'true' && 'app/signing/nearby.keystore' || '' }}
           NEARBY_STORE_PASSWORD: ${{ secrets.NEARBY_STORE_PASSWORD }}
           NEARBY_KEY_ALIAS: ${{ secrets.NEARBY_KEY_ALIAS }}
