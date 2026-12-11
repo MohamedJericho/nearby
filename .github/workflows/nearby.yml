@@ -31,15 +31,19 @@ jobs:
       - name: Decode signing keystore
         id: keystore
         env:
-          KEYSTORE_B64: ${{ secrets.NEARBY_KEYSTORE_B64 }}
+          SIGNING: ${{ secrets.NEARBY_SIGNING }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then
+          if [ -z "$SIGNING" ]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "No NEARBY_KEYSTORE_B64 secret: building a debug-signed test APK."
+            echo "No NEARBY_SIGNING secret: building a debug-signed test APK."
             exit 0
           fi
+          printf '%s' "$SIGNING" | base64 -d > /tmp/signing.json
           mkdir -p app/signing
-          printf '%s' "$KEYSTORE_B64" | base64 -d > app/signing/nearby.keystore
+          jq -r '.keystore' /tmp/signing.json | base64 -d > app/signing/nearby.keystore
+          jq -r '.storePassword' /tmp/signing.json > /tmp/store.pw
+          jq -r '.keyPassword' /tmp/signing.json > /tmp/key.pw
+          jq -r '.keyAlias' /tmp/signing.json > /tmp/key.alias
           echo "signed=true" >> "$GITHUB_OUTPUT"
           ls -l app/signing/nearby.keystore
 
@@ -47,14 +51,13 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build APK
-        env:
-          NEARBY_STORE_FILE: ${{ steps.keystore.outputs.signed == 'true' && 'app/signing/nearby.keystore' || '' }}
-          NEARBY_STORE_PASSWORD: ${{ secrets.NEARBY_STORE_PASSWORD }}
-          NEARBY_KEY_ALIAS: ${{ secrets.NEARBY_KEY_ALIAS }}
-          NEARBY_KEY_PASSWORD: ${{ secrets.NEARBY_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          if [ "${{ steps.keystore.outputs.signed }}" = "true" ]; then
+          if [ -f app/signing/nearby.keystore ]; then
+            export NEARBY_STORE_FILE=app/signing/nearby.keystore
+            export NEARBY_STORE_PASSWORD="$(cat /tmp/store.pw)"
+            export NEARBY_KEY_PASSWORD="$(cat /tmp/key.pw)"
+            export NEARBY_KEY_ALIAS="$(cat /tmp/key.alias)"
             ./gradlew :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
           else
             ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
