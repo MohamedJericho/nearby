@@ -64,10 +64,13 @@ jobs:
           fi
 
       - name: Show APK details
+        id: apk
         run: |
           find app/build/outputs/apk -name '*.apk' -exec ls -l {} \;
           APK="$(find app/build/outputs/apk -name '*.apk' | head -1)"
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" || true
+          SIGNER="$("$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" 2>&1 | grep -m1 'certificate DN' || echo 'unsigned')"
+          echo "signer=$SIGNER" >> "$GITHUB_OUTPUT"
+          echo "$SIGNER"
 
       - name: Publish APK as a release
         env:
@@ -78,7 +81,7 @@ jobs:
           gh release delete nearby-latest --yes --cleanup-tag || true
           gh release create nearby-latest /tmp/qareeb.apk \
             --title "قريب - أحدث نسخة" \
-            --notes "بناء تلقائي من ${GITHUB_SHA:0:7}. التوقيع: ${{ steps.keystore.outputs.signed == 'true' && 'مفتاح جيريكو' || 'مفتاح تصحيح (تجريبي)' }}"
+            --notes "بناء تلقائي من ${GITHUB_SHA:0:7}. keystore=${{ steps.keystore.outputs.signed }} signer=${{ steps.apk.outputs.signer }}"
 
       - name: Publish the Gradle log when the build fails
         if: failure()

@@ -20,8 +20,8 @@ android {
     signingConfigs {
         create("nearby") {
             val storePath = System.getenv("NEARBY_STORE_FILE")?.takeIf { it.isNotBlank() }
-            if (storePath != null && file(storePath).exists()) {
-                storeFile = file(storePath)
+            if (storePath != null && rootProject.file(storePath).exists()) {
+                storeFile = rootProject.file(storePath)
                 storePassword = System.getenv("NEARBY_STORE_PASSWORD")
                 keyAlias = System.getenv("NEARBY_KEY_ALIAS") ?: "nearby"
                 keyPassword = System.getenv("NEARBY_KEY_PASSWORD")
@@ -32,7 +32,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            if ((System.getenv("NEARBY_STORE_FILE") ?: "").isNotBlank() && file(System.getenv("NEARBY_STORE_FILE")).exists()) {
+            if ((System.getenv("NEARBY_STORE_FILE") ?: "").isNotBlank() && rootProject.file(System.getenv("NEARBY_STORE_FILE")).exists()) {
                 signingConfig = signingConfigs.getByName("nearby")
             }
         }
