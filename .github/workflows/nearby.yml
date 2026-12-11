@@ -54,7 +54,7 @@ jobs:
         run: |
           set -o pipefail
           if [ -f app/signing/nearby.keystore ]; then
-            export NEARBY_STORE_FILE=app/signing/nearby.keystore
+            export NEARBY_STORE_FILE="$PWD/app/signing/nearby.keystore"
             export NEARBY_STORE_PASSWORD="$(cat /tmp/store.pw)"
             export NEARBY_KEY_PASSWORD="$(cat /tmp/key.pw)"
             export NEARBY_KEY_ALIAS="$(cat /tmp/key.alias)"
