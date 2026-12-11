@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">قريب</string>
+    <string name="home_title">قريب</string>
+    <string name="home_subtitle">محادثة بدون إنترنت</string>
+    <string name="status_idle">غير متصل</string>
+    <string name="status_searching">بيدور على الجهاز التاني…</string>
+    <string name="status_connected">متصل</string>
+    <string name="action_search">ابحث</string>
+    <string name="action_stop">قف</string>
+    <string name="peers_empty">مفيش أجهزة ظاهرة لسه</string>
+    <string name="permission_needed">المحتاج صلاحية الموقع والواي فاي عشان يلاقي الجهاز التاني</string>
+</resources>
