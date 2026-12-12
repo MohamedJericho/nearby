@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">JeriCHAT</string>
-    <string name="home_title">JeriCHAT</string>
+    <string name="app_name">قريب</string>
+    <string name="home_title">قريب</string>
     <string name="home_subtitle">محادثة بدون إنترنت</string>
     <string name="status_idle">غير متصل</string>
     <string name="status_searching">بيدور على الجهاز التاني…</string>

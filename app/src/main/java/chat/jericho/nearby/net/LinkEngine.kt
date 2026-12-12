@@ -33,6 +33,9 @@ class LinkEngine(context: Context, private val store: Store) {
 
     val p2p = P2p(context)
 
+    /** Finds the other phone on the same Wi-Fi or hotspot, so no IP has to be typed. */
+    val lan = LanDiscovery(context)
+
     /** Audio and video calls ride the same socket as the messages. */
     val calls: CallManager = CallManager(context) { payload -> session?.sendCallSignal(payload) }
     private val identity = Identity.load(context)
@@ -53,6 +56,13 @@ class LinkEngine(context: Context, private val store: Store) {
     @Volatile private var pendingIdentity: ByteArray? = null
     @Volatile private var pendingName: String = ""
     private val pendingTexts = mutableListOf<String>()
+
+    init {
+        // Listen from the moment the app opens: whichever phone starts the link, the other one
+        // is already accepting on the same port. Then announce ourselves on the local network.
+        scope.launch { startServer() }
+        lan.start(android.os.Build.MODEL ?: "جهاز", localFingerprintPreview)
+    }
 
     val pendingIdentityHex: String?
         get() = pendingIdentity?.toHex()
@@ -163,6 +173,7 @@ class LinkEngine(context: Context, private val store: Store) {
 
     fun shutdown() {
         p2p.stop()
+        lan.stop()
         closeLink("قفلت")
     }
 

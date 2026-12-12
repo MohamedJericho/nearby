@@ -75,6 +75,7 @@ fun NearbyApp(
 @Composable
 private fun HomeScreen(engine: LinkEngine, state: LinkState) {
     val devices by engine.p2p.devices.collectAsState()
+    val lanDevices by engine.lan.found.collectAsState()
     var manualIp by remember { mutableStateOf("") }
     var showManual by remember { mutableStateOf(false) }
 
@@ -154,13 +155,46 @@ private fun HomeScreen(engine: LinkEngine, state: LinkState) {
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = if (devices.isEmpty()) "مفيش أجهزة ظاهرة لسه" else "الأجهزة القريبة",
+            text = if (devices.isEmpty() && lanDevices.isEmpty()) "مفيش أجهزة ظاهرة لسه" else "الأجهزة القريبة",
             style = MaterialTheme.typography.titleSmall,
         )
         LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
             items(devices) { device ->
                 DeviceRow(device = device, onClick = { engine.connectTo(device) })
             }
+            items(lanDevices) { device ->
+                LanDeviceRow(
+                    name = device.name,
+                    address = device.address,
+                    onClick = { engine.connectManually(device.address) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanDeviceRow(name: String, address: String, onClick: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = name, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = "$address — نفس الشبكة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+            Button(onClick = onClick) { Text("اتصل") }
         }
     }
 }
