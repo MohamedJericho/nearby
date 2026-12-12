@@ -84,7 +84,7 @@ class LanDiscovery(private val context: Context) {
     }
 
     private fun startThread(name: String, body: () -> Unit) {
-        Thread(body, name).apply { isDaemon = true }.start()
+        Thread({ body() }, name).apply { isDaemon = true }.start()
     }
 
     private fun joinGroups(target: DatagramSocket) {
