@@ -62,6 +62,10 @@ class CallManager(
     private var remoteVideoTrack: VideoTrack? = null
     private var localView: SurfaceViewRenderer? = null
     private var remoteView: SurfaceViewRenderer? = null
+    private var localBoundView: SurfaceViewRenderer? = null
+    private var remoteBoundView: SurfaceViewRenderer? = null
+    private var localBoundTrack: VideoTrack? = null
+    private var remoteBoundTrack: VideoTrack? = null
     private val pendingCandidates = mutableListOf<IceCandidate>()
     private var remoteDescriptionSet = false
     private var videoCall = false
@@ -93,6 +97,7 @@ class CallManager(
             "offer" -> handleOffer(parts.getOrNull(1) == "1", parts.getOrNull(2).orEmpty())
             "answer" -> handleAnswer(parts.getOrNull(1).orEmpty())
             "ice" -> handleIce(payload)
+            "busy" -> finish("الجهاز التاني مشغول في مكالمة تانية")
             "end" -> finish("الجهاز التاني قفل المكالمة")
         }
     }
@@ -147,18 +152,55 @@ class CallManager(
     }
 
     fun attachLocalView(view: SurfaceViewRenderer) {
-        localView = view
-        eglBase?.let {
-            view.init(it.eglBaseContext, null)
-            videoTrack?.addSink(view)
+        if (localView !== view) {
+            localView = view
+            localBoundView = null
+            localBoundTrack = null
         }
+        bindLocalView()
     }
 
     fun attachRemoteView(view: SurfaceViewRenderer) {
-        remoteView = view
-        eglBase?.let {
-            view.init(it.eglBaseContext, null)
-            remoteVideoTrack?.addSink(view)
+        if (remoteView !== view) {
+            remoteView = view
+            remoteBoundView = null
+            remoteBoundTrack = null
+        }
+        bindRemoteView()
+    }
+
+    /**
+     * SurfaceViewRenderer.init() may run once per view, and the Compose screen calls these attach
+     * callbacks on every recomposition, so both the init and the sink are tied to the instance
+     * that is actually on screen rather than to the call.
+     */
+    private fun bindLocalView() {
+        val view = localView ?: return
+        val egl = eglBase ?: return
+        if (localBoundView !== view) {
+            view.init(egl.eglBaseContext, null)
+            localBoundView = view
+            localBoundTrack = null
+        }
+        val track = videoTrack ?: return
+        if (localBoundTrack !== track) {
+            track.addSink(view)
+            localBoundTrack = track
+        }
+    }
+
+    private fun bindRemoteView() {
+        val view = remoteView ?: return
+        val egl = eglBase ?: return
+        if (remoteBoundView !== view) {
+            view.init(egl.eglBaseContext, null)
+            remoteBoundView = view
+            remoteBoundTrack = null
+        }
+        val track = remoteVideoTrack ?: return
+        if (remoteBoundTrack !== track) {
+            track.addSink(view)
+            remoteBoundTrack = track
         }
     }
 
@@ -166,7 +208,7 @@ class CallManager(
 
     private fun handleOffer(video: Boolean, sdpText: String) {
         if (_state.value is CallState.Active || _state.value is CallState.Dialling) {
-            send("end")
+            send("busy")
             return
         }
         videoCall = video
@@ -234,10 +276,7 @@ class CallManager(
         val track = factory?.createVideoTrack("video0", source) ?: return
         videoTrack = track
         connection.addTrack(track, listOf("stream0"))
-        localView?.let {
-            it.init(eglBase?.eglBaseContext, null)
-            track.addSink(it)
-        }
+        bindLocalView()
     }
 
     private fun createCapturer(): CameraVideoCapturer? {
@@ -280,6 +319,7 @@ class CallManager(
 
         override fun onIceConnectionChange(state: PeerConnection.IceConnectionState?) {
             if (state == PeerConnection.IceConnectionState.FAILED) {
+                send("end")
                 finish("الاتصال المباشر فشل")
             }
         }
@@ -315,10 +355,7 @@ class CallManager(
 
     private fun attachRemote(track: VideoTrack) {
         remoteVideoTrack = track
-        remoteView?.let {
-            it.init(eglBase?.eglBaseContext, null)
-            track.addSink(it)
-        }
+        bindRemoteView()
     }
 
     private fun sdpObserver(onCreated: (SessionDescription) -> Unit = {}, onSet: () -> Unit = {}) =
@@ -360,6 +397,7 @@ class CallManager(
         }
         peerConnection = null
         remoteVideoTrack = null
+        remoteBoundTrack = null
         remoteDescriptionSet = false
         pendingCandidates.clear()
     }
