@@ -61,7 +61,6 @@ class LanDiscovery(private val context: Context) {
         }
         socket = bound
         running = true
-        joinGroups(bound)
         startThread("nearby-lan-listen") { listenLoop() }
         startThread("nearby-lan-announce") { announceLoop(name) }
     }
@@ -87,44 +86,33 @@ class LanDiscovery(private val context: Context) {
         Thread({ body() }, name).apply { isDaemon = true }.start()
     }
 
-    private fun joinGroups(target: DatagramSocket) {
-        val group = try {
-            InetAddress.getByName(GROUP)
-        } catch (ignored: Exception) {
-            return
-        }
-        val interfaces = try {
-            Collections.list(NetworkInterface.getNetworkInterfaces())
-        } catch (ignored: Exception) {
-            emptyList<NetworkInterface>()
-        }
-        for (network in interfaces) {
-            try {
+    /** Every broadcast address on the phone's live interfaces, plus the limited one. */
+    private fun broadcastTargets(): List<InetAddress> {
+        val targets = mutableListOf<InetAddress>()
+        try {
+            for (network in Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!network.isUp || network.isLoopback) continue
-                target.joinGroup(InetSocketAddress(group, PORT), network)
-            } catch (ignored: Exception) {
-                // this interface cannot do multicast; broadcast still covers it
+                for (address in network.interfaceAddresses) {
+                    val broadcast = address.broadcast ?: continue
+                    targets += broadcast
+                }
             }
+        } catch (ignored: Exception) {
+            // fall through to the limited broadcast below
         }
+        try {
+            targets += InetAddress.getByName("255.255.255.255")
+        } catch (ignored: Exception) {
+            // nothing else to try
+        }
+        return targets.distinctBy { it.hostAddress }
     }
 
     private fun announceLoop(name: String) {
         val payload = beacon(name, selfId).toByteArray(Charsets.UTF_8)
-        val targets = listOfNotNull(
-            try {
-                InetAddress.getByName(GROUP)
-            } catch (ignored: Exception) {
-                null
-            },
-            try {
-                InetAddress.getByName("255.255.255.255")
-            } catch (ignored: Exception) {
-                null
-            },
-        )
         while (running) {
             val current = socket ?: break
-            for (target in targets) {
+            for (target in broadcastTargets()) {
                 try {
                     current.send(DatagramPacket(payload, payload.size, target, PORT))
                 } catch (ignored: Exception) {
@@ -170,7 +158,6 @@ class LanDiscovery(private val context: Context) {
 
     companion object {
         const val PORT = 8987
-        private const val GROUP = "239.255.42.99"
         private const val TAG = "NEARBY1"
         private const val ANNOUNCE_EVERY_MS = 2000L
         private const val FORGET_AFTER_MS = 9000L
